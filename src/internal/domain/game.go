@@ -18,24 +18,24 @@ const (
 )
 
 type Game struct {
-	Board [3][3]Cell
-	Turn Cell
-	Status GameStatus
-	WinnerCell Cell
+	Board      [3][3]Cell `json:"board"`
+	Turn       Cell       `json:"turn"`
+	Status     GameStatus `json:"status"`
+	WinnerCell Cell       `json:"winner"`
 }
 
 func NewGame() *Game {
 	return &Game{
-		Turn: X,
+		Turn:   X,
 		Status: InProgress,
 	}
 }
 
 func (g *Game) Move(row, col int) error {
 	// Проверяем, не завершена ли игра.
-    if g.Status != InProgress {
-        return errors.New("game is already finished")
-    }
+	if g.Status != InProgress {
+		return errors.New("game is already finished")
+	}
 
 	// Проверяем координаты. Клетка может располагаться только внутри игрового поля.
 	if row < 0 || row >= 3 || col < 0 || col >= 3 {
@@ -48,10 +48,10 @@ func (g *Game) Move(row, col int) error {
 	}
 
 	// Записываем символ текущего игрока.
-    g.Board[row][col] = g.Turn
+	g.Board[row][col] = g.Turn
 
 	// Проверяем победителя.
-    winner := g.Winner()
+	winner := g.Winner()
 
 	if winner != Empty {
 		g.WinnerCell = winner
@@ -94,24 +94,24 @@ func (g *Game) Winner() Cell {
 			board[1][i] != board[2][i] {
 			return board[0][i]
 		}
-			
+
 	}
 
 	// Проверяем главную диагональ
-    if board[0][0] != Empty &&
-        board[0][0] == board[1][1] &&
-        board[1][1] == board[2][2] {
-        return board[0][0]
-    }
+	if board[0][0] != Empty &&
+		board[0][0] == board[1][1] &&
+		board[1][1] == board[2][2] {
+		return board[0][0]
+	}
 
 	// Проверяем побочную диагональ
-    if board[0][2] != Empty &&
-        board[0][2] == board[1][1] &&
-        board[1][1] == board[2][0] {
-        return board[0][2]
-    }
+	if board[0][2] != Empty &&
+		board[0][2] == board[1][1] &&
+		board[1][1] == board[2][0] {
+		return board[0][2]
+	}
 
-    return Empty
+	return Empty
 }
 
 func (g *Game) isBoardFull() bool {
