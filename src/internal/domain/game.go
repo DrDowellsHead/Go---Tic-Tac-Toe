@@ -3,6 +3,7 @@ package domain
 import "errors"
 
 type Cell uint8
+type GameStatus uint8
 
 const (
 	Empty Cell = iota
@@ -10,28 +11,63 @@ const (
 	O
 )
 
+const (
+	InProgress GameStatus = iota
+	Won
+	Draw
+)
+
 type Game struct {
 	Board [3][3]Cell
 	Turn Cell
+	Status GameStatus
+	WinnerCell Cell
 }
 
 func NewGame() *Game {
 	return &Game{
 		Turn: X,
+		Status: InProgress,
 	}
 }
 
 func (g *Game) Move(row, col int) error {
+	// Проверяем, не завершена ли игра.
+    if g.Status != InProgress {
+        return errors.New("game is already finished")
+    }
+
+	// Проверяем координаты. Клетка может располагаться только внутри игрового поля.
 	if row < 0 || row >= 3 || col < 0 || col >= 3 {
 		return errors.New("cell is outside the board")
 	}
 
+	// Проверяем, свободна ли клетка.
 	if g.Board[row][col] != Empty {
 		return errors.New("cell is already occupied")
 	}
 
-	g.Board[row][col] = g.Turn
+	// Записываем символ текущего игрока.
+    g.Board[row][col] = g.Turn
 
+	// Проверяем победителя.
+    winner := g.Winner()
+
+	if winner != Empty {
+		g.WinnerCell = winner
+		g.Status = Won
+		g.Turn = Empty
+		return nil
+	}
+
+	// Проверяем ничью
+	if g.isBoardFull() {
+		g.Status = Draw
+		g.Turn = Empty
+		return nil
+	}
+
+	// Игра продолжается - меняем игрока.
 	if g.Turn == X {
 		g.Turn = 0
 	} else {
@@ -76,4 +112,16 @@ func (g *Game) Winner() Cell {
     }
 
     return Empty
+}
+
+func (g *Game) isBoardFull() bool {
+	for row := 0; row < 3; row++ {
+		for col := 0; col < 3; col++ {
+			if g.Board[row][col] == Empty {
+				return false
+			}
+		}
+	}
+
+	return false
 }
