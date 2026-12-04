@@ -45,7 +45,7 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintln(w, "OK")
 }
 
-func (a *app) createGame(w http.ResponseWriter, r *http.Request) {
+func (a *app) healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	fmt.Fprintln(w, "OK")
 }
@@ -58,7 +58,7 @@ func (a *app) createGame(w http.ResponseWriter, r *http.Request) {
 
 	a.mu.Unlock()
 
-	writeJSON(w, http.StatusCreated.snapshot)
+	writeJSON(w, http.StatusCreated, snapshot)
 }
 
 func (a *app) getGame(w http.ResponseWriter, r *http.Request) {
