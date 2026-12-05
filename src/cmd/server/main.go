@@ -56,7 +56,7 @@ func main() {
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("POST /games", application.createGame)
 	mux.HandleFunc("GET /games/current", application.getGame)
-	mux.HandleFunc("POST /games/curent/moves", application.makeMove)
+	mux.HandleFunc("POST /games/current/moves", application.makeMove)
 
 	fmt.Println("Server started on http://127.0.0.1:8000")
 
