@@ -20,7 +20,7 @@ type app struct {
 }
 
 type moveRequest struct {
-	Row *int `json:"row`
+	Row *int `json:"row"`
 	Col *int `json:"col"`
 }
 
@@ -56,7 +56,7 @@ func main() {
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("POST /games", application.createGame)
 	mux.HandleFunc("GET /games/current", application.getGame)
-	mux.HandleFunc("POST /games/cuurent/moves", application.makeMove)
+	mux.HandleFunc("POST /games/curent/moves", application.makeMove)
 
 	fmt.Println("Server started on http://127.0.0.1:8000")
 
@@ -70,11 +70,6 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 
-	fmt.Fprintln(w, "OK")
-}
-
-func (a *app) healthHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	fmt.Fprintln(w, "OK")
 }
 
@@ -98,7 +93,7 @@ func (a *app) getGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	snapshot := a.game
+	snapshot := *a.game
 	a.mu.Unlock()
 
 	writeJSON(w, http.StatusOK, snapshot)
@@ -110,15 +105,37 @@ func (a *app) makeMove(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(
 		http.MaxBytesReader(w, r.Body, 1024),
 	)
+
 	decoder.DisallowUnknownFields()
 
 	if err := decoder.Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+		writeJSON(
+			w,
+			http.StatusBadRequest,
+			map[string]string{"error": "invalid JSON"},
+		)
 		return
 	}
 
 	if req.Row == nil || req.Col == nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "row and col are required"})
+		writeJSON(
+			w,
+			http.StatusBadRequest,
+			map[string]string{"error": "row and col are required"},
+		)
+		return
+	}
+
+	a.mu.Lock()
+
+	if a.game == nil {
+		a.mu.Unlock()
+
+		writeJSON(
+			w,
+			http.StatusNotFound,
+			map[string]string{"error": "game not found"},
+		)
 		return
 	}
 
@@ -128,8 +145,11 @@ func (a *app) makeMove(w http.ResponseWriter, r *http.Request) {
 	a.mu.Unlock()
 
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest,
-			map[string]string{"error": err.Error()})
+		writeJSON(
+			w,
+			http.StatusBadRequest,
+			map[string]string{"error": err.Error()},
+		)
 		return
 	}
 

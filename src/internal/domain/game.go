@@ -1,6 +1,9 @@
 package domain
 
-import "errors"
+import (
+	"errors"
+	"github.com/google/uuid"
+)
 
 type Cell uint8
 type GameStatus uint8
@@ -18,10 +21,11 @@ const (
 )
 
 type Game struct {
-	Board      [3][3]Cell `json:"board"`
-	Turn       Cell       `json:"turn"`
-	Status     GameStatus `json:"status"`
-	WinnerCell Cell       `json:"winner"`
+	ID         uuid.UUID
+	Board      [3][3]Cell
+	Turn       Cell
+	Status     GameStatus
+	WinnerCell Cell
 }
 
 func NewGame() *Game {
@@ -69,7 +73,7 @@ func (g *Game) Move(row, col int) error {
 
 	// Игра продолжается - меняем игрока.
 	if g.Turn == X {
-		g.Turn = 0
+		g.Turn = O
 	} else {
 		g.Turn = X
 	}
@@ -83,15 +87,15 @@ func (g *Game) Winner() Cell {
 	for i := 0; i < 3; i++ {
 		// Проверяем горизонтальную линию
 		if board[i][0] != Empty &&
-			board[i][0] != board[i][1] &&
-			board[i][1] != board[i][2] {
+			board[i][0] == board[i][1] &&
+			board[i][1] == board[i][2] {
 			return board[i][0]
 		}
 
 		// Проверяем ветрикальную линию
 		if board[0][i] != Empty &&
-			board[0][i] != board[1][i] &&
-			board[1][i] != board[2][i] {
+			board[0][i] == board[1][i] &&
+			board[1][i] == board[2][i] {
 			return board[0][i]
 		}
 
@@ -123,5 +127,5 @@ func (g *Game) isBoardFull() bool {
 		}
 	}
 
-	return false
+	return true
 }
