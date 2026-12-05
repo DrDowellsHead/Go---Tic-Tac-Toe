@@ -1,12 +1,16 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"sync"
+	"time"
 
+	"github.com/DrDowellsHead/Go---Tic-Tac-Toe/internal/datasource"
 	"github.com/DrDowellsHead/Go---Tic-Tac-Toe/internal/domain"
 )
 
@@ -21,6 +25,30 @@ type moveRequest struct {
 }
 
 func main() {
+	// Обращение к env DATEBASE. Никаких env в коде.
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		log.Fatal("DATABASE_URL is not set")
+	}
+
+	// Если в течение пяти секунд не произошло подключение, то ожидание завершается.
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		5*time.Second,
+	)
+
+	// Создание подключения
+	pool, err := datasource.Connect(ctx, dsn)
+	cancel()
+
+	if err != nil {
+		log.Fatal("PostgreSQL connection failed: ", err)
+	}
+
+	defer pool.Close()
+
+	log.Println("Connected to PostgreSQL")
+
 	application := &app{}
 
 	mux := http.NewServeMux()
@@ -32,7 +60,7 @@ func main() {
 
 	fmt.Println("Server started on http://127.0.0.1:8000")
 
-	err := http.ListenAndServe("127.0.0.1:8000", mux)
+	err = http.ListenAndServe("127.0.0.1:8000", mux)
 	if err != nil {
 		log.Fatal(err)
 	}

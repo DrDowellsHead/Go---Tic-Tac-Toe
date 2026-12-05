@@ -1,0 +1,12 @@
+
+CREATE TABLE IF NOT EXISTS games (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    board JSONB NOT NULL,
+    turn SMALLINT NOT NULL,
+    status SMALLINT NOT NULL,
+    winner SMALLINT NOT NULL,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
