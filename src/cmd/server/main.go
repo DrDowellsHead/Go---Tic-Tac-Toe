@@ -10,6 +10,7 @@ import (
 	"github.com/DrDowellsHead/Go---Tic-Tac-Toe/internal/datasource"
 	"github.com/DrDowellsHead/Go---Tic-Tac-Toe/internal/httpapi"
 	"github.com/DrDowellsHead/Go---Tic-Tac-Toe/internal/repository"
+	"github.com/DrDowellsHead/Go---Tic-Tac-Toe/internal/service"
 )
 
 // main является точкой входа серверного приложения.
@@ -49,13 +50,31 @@ func main() {
 
 	log.Println("Connected to PostgreSQL")
 
-	// Создаём репозиторий и передаём ему общий пул.
-	// Репозиторий отвечает за взаимодействие с PostgreSQL.
+	// Создаём репозиторий игр с общим пулом PostgreSQL.
 	games := repository.NewGameRepository(pool)
 
-	// Создаём HTTP-обработчик и внедряем в него репозиторий.
-	// Обработчик отвечает за HTTP-запросы и ответы.
-	handler := httpapi.NewHandler(games)
+	// Создаём репозиторий пользователей.
+	//
+	// Оба репозитория получают указатель на один пул соединений.
+	// Каждый репозиторий самостоятельно выполняет свои SQL-запросы.
+	users := repository.NewUserRepository(pool)
+
+	// Создаём сервис пользователей.
+	//
+	// UserService получает готовый репозиторий через интерфейс
+	// userStore, которому UserRepository удовлетворяет автоматически.
+	userService := service.NewUserService(users)
+
+	// Создаём сервис авторизации.
+	//
+	// AuthService использует UserService для регистрации
+	// и проверки учётных данных пользователей.
+	authService := service.NewAuthService(userService)
+
+	// Передаём игровые и авторизационные зависимости HTTP-слою.
+	//
+	// HTTP-обработчик не создаёт репозитории и сервисы сам.
+	handler := httpapi.NewHandler(games, authService)
 
 	// Запускаем HTTP-сервер с маршрутизатором приложения.
 	// Вся регистрация маршрутов находится в пакете httpapi.

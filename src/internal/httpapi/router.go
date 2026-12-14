@@ -5,25 +5,34 @@ import (
 	"net/http"
 
 	"github.com/DrDowellsHead/Go---Tic-Tac-Toe/internal/repository"
+	"github.com/DrDowellsHead/Go---Tic-Tac-Toe/internal/service"
 )
 
-// Handler объединяет HTTP-обработчики приложения и предоставляет
-// им доступ к необходимым зависимостям.
+// Handler объединяет HTTP-обработчики и зависимости приложения.
 //
-// Репозиторий передаётся при создании Handler.
-// Благодаря этому HTTP-слой не создаёт соединения с PostgreSQL
-// самостоятельно и не управляет временем жизни пула соединений.
+// Игровые запросы обрабатываются через GameRepository.
+// Запросы регистрации и авторизации передаются AuthService.
+//
+// Сам Handler не создаёт соединений с PostgreSQL
+// и не выполняет хеширование паролей.
 type Handler struct {
 	games *repository.GameRepository
+	auth  *service.AuthService
 }
 
-// NewHandler создаёт HTTP-обработчик с готовым репозиторием.
+// NewHandler создаёт HTTP-обработчик с готовыми зависимостями.
 //
-// Функция получает указатель на существующий GameRepository.
-// Копирование самого репозитория не производится.
-func NewHandler(games *repository.GameRepository) *Handler {
+// Репозиторий и сервис авторизации создаются за пределами
+// HTTP-слоя и передаются в конструктор через указатели.
+//
+// Handler сохраняет эти указатели для последующих запросов.
+func NewHandler(
+	games *repository.GameRepository,
+	auth *service.AuthService,
+) *Handler {
 	return &Handler{
 		games: games,
+		auth:  auth,
 	}
 }
 
@@ -40,6 +49,12 @@ func (h *Handler) Routes() http.Handler {
 
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("POST /games", h.createGame)
+	// Разрешаем регистрацию нового пользователя без авторизации.
+	mux.HandleFunc("POST /auth/signup", h.signUp)
+	// Разрешаем проверку учётных данных пользователя.
+	//
+	// Логин и пароль передаются в заголовке Authorization.
+	mux.HandleFunc("POST /auth/login", h.login)
 	mux.HandleFunc("GET /games/{id}", h.getGame)
 	mux.HandleFunc("POST /games/{id}/moves", h.makeMove)
 
