@@ -48,15 +48,26 @@ func (h *Handler) Routes() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", healthHandler)
-	mux.HandleFunc("POST /games", h.createGame)
+	// Перед созданием игры проверяем учётные данные пользователя.
+	mux.Handle(
+		"POST /games",
+		h.requireAuth(http.HandlerFunc(h.createGame)),
+	)
 	// Разрешаем регистрацию нового пользователя без авторизации.
 	mux.HandleFunc("POST /auth/signup", h.signUp)
 	// Разрешаем проверку учётных данных пользователя.
 	//
 	// Логин и пароль передаются в заголовке Authorization.
 	mux.HandleFunc("POST /auth/login", h.login)
-	mux.HandleFunc("GET /games/{id}", h.getGame)
-	mux.HandleFunc("POST /games/{id}/moves", h.makeMove)
+	mux.Handle(
+		"GET /games/{id}",
+		h.requireAuth(http.HandlerFunc(h.getGame)),
+	)
+	// Перед выполнением хода проверяем учётные данные пользователя.
+	mux.Handle(
+		"POST /games/current/moves",
+		h.requireAuth(http.HandlerFunc(h.makeMove)),
+	)
 
 	return mux
 }
